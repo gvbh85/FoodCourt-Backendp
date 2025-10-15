@@ -3,6 +3,7 @@ package com.foodcourt.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -12,39 +13,57 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.foodcourt.security.JwtAuthFilter;
+import com.foodcourt.service.UserService;
 
 @Configuration
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final UserService userService;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, UserService userService) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.userService = userService;
+    }
+
+    @Bean
+    public DaoAuthenticationProvider daoAuthenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userService);
+        authProvider.setPasswordEncoder(passwordEncoder());
+        return authProvider;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
-            .cors(cors -> {}) // Enable CORS
+            .cors(cors -> {})
             .authorizeHttpRequests(auth -> auth
-                // ✅ Public Endpoints
+                // ✅ Allow public/static files & auth routes
                 .requestMatchers(
-                    "/api/auth/**",
-                    "/login.html", "/register.html", "/style.css", "/script.js", "/",
-                    "/dashboard.html"
+                    "/", 
+                    "/homepage.html",
+                    "/login.html",
+                    "/register.html",
+                    "/menu.html",
+                    "/dashboard.html",
+                    "/style.css",
+                    "/script.js",
+                    "/images/**",
+                    "/assets/**",
+                    "/api/auth/**"
                 ).permitAll()
 
-                // ✅ Role-based Access
-                .requestMatchers("/api/items/**").hasAnyRole("ADMIN", "USER")
-                .requestMatchers("/api/orders/**").hasAnyRole("ADMIN", "USER")
+                // ✅ Protect API routes
+                .requestMatchers("/api/items/**", "/api/orders/**").hasAnyRole("ADMIN", "USER")
+                .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                // ✅ Everything else needs authentication
+                // ✅ Everything else must be authenticated
                 .anyRequest().authenticated()
             )
-            // ✅ Stateless session
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            // ✅ Add JWT filter
+            .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authenticationProvider(daoAuthenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
