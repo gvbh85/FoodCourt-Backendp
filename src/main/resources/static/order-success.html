@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Success | Food Court</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f8f9fa;
+      text-align: center;
+      padding: 50px;
+    }
+    .success-box {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      display: inline-block;
+      max-width: 600px;
+      width: 90%;
+      text-align: left;
+    }
+    h1 {
+      color: #28a745;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    p {
+      font-size: 18px;
+      color: #555;
+      margin: 5px 0;
+    }
+    .btn {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 10px 25px;
+      background-color: #007bff;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      text-align: center;
+    }
+    .btn:hover {
+      background-color: #0056b3;
+    }
+    .order-meta p {
+      font-weight: bold;
+    }
+    .items-list {
+      margin-top: 20px;
+      border-top: 1px solid #ccc;
+      padding-top: 15px;
+    }
+    .items-list table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .items-list th, .items-list td {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+    .items-list th {
+      background-color: #f1f1f1;
+    }
+  </style>
+</head>
+<body>
+  <div class="success-box">
+    <h1>✅ Order Placed Successfully!</h1>
+    <p>Thank you for ordering with <strong>Food Court</strong>.</p>
+    <p>Your delicious meal will be delivered soon 🍽️</p>
+
+    <div class="order-meta">
+      <!-- Order summary will be inserted here -->
+    </div>
+
+    <div class="items-list">
+      <h3>Ordered Items:</h3>
+      <table id="itemsTable">
+        <thead>
+          <tr>
+            <th>Item Name</th>
+            <th>Quantity</th>
+            <th>Price (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Item rows will be inserted here -->
+        </tbody>
+      </table>
+<p id="grandTotal"></p>
+
+    </div>
+
+    <a href="user-dashboard.html" class="btn">Back to Menu</a>
+  </div>
+
+  <script>
+
+const lastOrder = JSON.parse(localStorage.getItem("lastOrder"));
+const orderedItems = JSON.parse(localStorage.getItem("orderedItems")) || [];
+
+if (lastOrder) {
+
+  const container = document.querySelector(".order-meta");
+
+  container.innerHTML = `
+    <p>Order ID: <strong>${lastOrder.orderId}</strong></p>
+    <p>Total Amount: <strong>₹${lastOrder.totalAmount}</strong></p>
+    <p>Date: <strong>${new Date(lastOrder.orderDate).toLocaleString()}</strong></p>
+  `;
+
+}
+
+const tbody = document.querySelector("#itemsTable tbody");
+
+if (orderedItems.length === 0) {
+
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td colspan="3">No ordered items found</td>`;
+  tbody.appendChild(tr);
+
+} else {
+
+  orderedItems.forEach(item => {
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${item.name}</td>
+      <td>${item.quantity}</td>
+      <td>₹${item.price * item.quantity}</td>
+    `;
+
+    tbody.appendChild(tr);
+
+  });
+
+}
+let total = 0;
+
+orderedItems.forEach(item => {
+  total += item.price * item.quantity;
+});
+
+document.getElementById("grandTotal").innerHTML =
+  "<h3>Total Bill: ₹" + total + "</h3>";
+
+// clear temporary storage AFTER displaying
+localStorage.removeItem("orderedItems");
+
+</script>
+</body>
+</html>

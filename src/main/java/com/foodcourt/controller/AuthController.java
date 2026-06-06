@@ -14,6 +14,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import java.util.Map;
 
 @RestController
@@ -33,38 +35,95 @@ public class AuthController {
     @Autowired
     private AuthenticationManager authenticationManager;
 
-    // ✅ Register (always USER role)
+    // ✅ Register user (always USER role)
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody User user) {
+
         // Encode password
         user.setPassword(passwordEncoder.encode(user.getPassword()));
 
-        // Force all new registrations to USER role
+        // Force role USER
         user.setRole(Role.USER);
 
         User savedUser = userService.save(user);
+
         return ResponseEntity.ok(savedUser);
     }
 
-    // ✅ Login (JWT includes role)
+    // ✅ Login user and return JWT
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody User user) {
+
         try {
-            // Authenticate user
+
+            // Authenticate username + password
             Authentication auth = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(user.getUsername(), user.getPassword())
+                    new UsernamePasswordAuthenticationToken(
+                            user.getUsername(),
+                            user.getPassword()
+                    )
             );
 
-            // Load user from DB to get role and ID
+            // Get full user details from DB
             User dbUser = userService.findByUsername(user.getUsername());
 
-            // Generate token with role and ID
-            String token = jwtUtil.generateToken(dbUser.getUsername(), dbUser.getRole().name(), dbUser.getId());
+            System.out.println("Entered Password: " + user.getPassword());
+            System.out.println("DB Password: " + dbUser.getPassword());
+            // Generate JWT token
+            String token = jwtUtil.generateToken(
+                    dbUser.getUsername(),
+                    dbUser.getRole().name(),
+                    dbUser.getId()
+            );
 
             return ResponseEntity.ok(Map.of("token", token));
+
         } catch (AuthenticationException e) {
+
             return ResponseEntity.status(401).body("Invalid credentials");
         }
     }
 
+    // ✅ Get currently logged-in user details (for My Account page)
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(HttpServletRequest request) {
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(401).body("Missing token");
+        }
+
+        String token = authHeader.substring(7);
+
+        String username = jwtUtil.extractUsername(token);
+
+        User user = userService.findByUsername(username);
+
+        return ResponseEntity.ok(user);
     }
+    @PutMapping("/update")
+    public ResponseEntity<?> updateProfile(
+            @RequestBody User updatedUser,
+            HttpServletRequest request) {
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(401).body("Missing token");
+        }
+
+        String token = authHeader.substring(7);
+        String username = jwtUtil.extractUsername(token);
+
+        User user = userService.findByUsername(username);
+
+        user.setUsername(updatedUser.getUsername());
+        user.setEmail(updatedUser.getEmail());
+
+        userService.save(user);
+
+        return ResponseEntity.ok(user);
+    }
+
+}

@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity; // ✅ IMPORTANT
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -16,6 +17,7 @@ import com.foodcourt.security.JwtAuthFilter;
 import com.foodcourt.service.UserService;
 
 @Configuration
+@EnableMethodSecurity   // ✅ ENABLES @PreAuthorize
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
@@ -40,26 +42,46 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> {})
             .authorizeHttpRequests(auth -> auth
-                // ✅ Allow public/static files & auth routes
+
+                // ✅ PUBLIC ROUTES
                 .requestMatchers(
                     "/", 
-                    "/homepage.html",
-                    "/login.html",
-                    "/register.html",
-                    "/menu.html",
-                    "/dashboard.html",
+                    "/admin-dashboard.html",
+                    "/admin-login.html",
+                    "/user-register.html",
+                    "/user-login.html",
+                    "/cart.html",
+                    "/home.html",
+                    "/order-success.html",
+                    "/user-dashboard.html",
                     "/style.css",
                     "/script.js",
                     "/images/**",
                     "/assets/**",
+                    "/orders.html",
+                    "/account.html",
+                    "/edit-profile.html",
                     "/api/auth/**"
                 ).permitAll()
 
-                // ✅ Protect API routes
-                .requestMatchers("/api/items/**", "/api/orders/**").hasAnyRole("ADMIN", "USER")
+                // ✅ PUBLIC GET ITEMS
+                .requestMatchers("/api/items").permitAll()
+
+                // ❌ REMOVED ROLE CHECK HERE (handled by @PreAuthorize)
+
+                // ✅ USER APIs
+                .requestMatchers("/api/cart/**", "/api/orders/**").hasRole("USER")
+
+                // ✅ ADMIN APIs
                 .requestMatchers("/admin/**").hasRole("ADMIN")
 
-                // ✅ Everything else must be authenticated
+                // ✅ BOTH USER & ADMIN
+                .requestMatchers("/api/orders/**").hasAnyRole("ADMIN", "USER")
+
+                // ✅ OTHER USER APIs
+                .requestMatchers("/api/users/**").hasRole("USER")
+
+                // ✅ ALL OTHER REQUESTS
                 .anyRequest().authenticated()
             )
             .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

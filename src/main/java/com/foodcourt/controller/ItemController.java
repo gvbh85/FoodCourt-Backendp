@@ -30,7 +30,7 @@ public class ItemController {
         return ResponseEntity.ok(itemService.addItem(item));
     }
 
-    // ✅ Delete item — ADMIN only
+    // ✅ Delete item — AD MIN only
     @DeleteMapping("/delete/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteItem(@PathVariable Long id) {

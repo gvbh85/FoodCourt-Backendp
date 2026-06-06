@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Edit Profile</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+
+body{
+background:#f4f4f4;
+}
+
+.container{
+display:flex;
+justify-content:center;
+align-items:center;
+height:80vh;
+}
+
+.account-card{
+background:white;
+padding:30px;
+border-radius:12px;
+width:350px;
+box-shadow:0 4px 15px rgba(0,0,0,0.1);
+}
+
+input{
+width:100%;
+padding:8px;
+margin-top:5px;
+margin-bottom:15px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+padding:10px;
+width:100%;
+border:none;
+background:#28a745;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+button:hover{
+background:#218838;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<nav class="navbar">
+<h2>🍴 Food Court</h2>
+<a href="account.html">⬅ Back</a>
+</nav>
+
+<div class="container">
+
+<div class="account-card">
+
+<h2 style="text-align:center;">✏ Edit Profile</h2>
+
+<label>Username</label>
+<input id="username">
+
+<label>Email</label>
+<input id="email">
+
+<button onclick="updateProfile()">Update Profile</button>
+
+</div>
+
+</div>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+fetch("http://localhost:8080/api/auth/me",{
+headers:{
+"Authorization":"Bearer "+token
+}
+})
+.then(res=>res.json())
+.then(user=>{
+
+document.getElementById("username").value = user.username;
+document.getElementById("email").value = user.email;
+
+});
+
+function updateProfile(){
+
+const username = document.getElementById("username").value;
+const email = document.getElementById("email").value;
+
+fetch("http://localhost:8080/api/auth/update",{
+
+method:"PUT",
+
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+token
+},
+
+body:JSON.stringify({
+username:username,
+email:email
+})
+
+})
+.then(res=>res.json())
+.then(data=>{
+
+alert("Profile Updated Successfully");
+
+window.location.href="account.html";
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

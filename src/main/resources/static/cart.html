@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FoodCourt - Cart</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .cart-container { max-width: 800px; margin: 20px auto; padding: 20px; background: #fff7f0; border-radius: 10px; }
+    .cart-item { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; padding: 10px; border: 1px solid #ffd6b3; border-radius: 8px; }
+    .cart-item img { width: 60px; height: 60px; object-fit: cover; border-radius: 5px; margin-right: 10px; }
+    .cart-item div { display: flex; align-items: center; gap: 10px; }
+    .cart-item input { width: 50px; padding: 5px; border-radius: 5px; border: 1px solid #ccc; }
+    #placeOrderBtn { background: #ff6600; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+    #placeOrderBtn:hover { background: #e65c00; }
+    #cartEmpty { text-align: center; color: #555; }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h2>🍔 FoodCourt</h2>
+    <div>
+      <span id="cartCount">0</span> 🛒
+      <button id="logoutBtn">Logout</button>
+    </div>
+  </div>
+
+  <div class="cart-container">
+    <h3>Your Cart</h3>
+    <div id="cartList"></div>
+
+    <h4>Delivery Details</h4>
+    <input type="text" id="address" placeholder="Enter Address" required>
+    <input type="text" id="phone" placeholder="Enter Phone Number" required>
+    <button id="placeOrderBtn">Place Order</button>
+  </div>
+<p id="grandTotal"></p>
+  <script>
+    // Decode JWT
+    function parseJwt(token) {
+      try { return JSON.parse(atob(token.split(".")[1])); } catch(e) { return null; }
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) window.location.href = "user-login.html";
+    const payload = parseJwt(token);
+
+    const cart = JSON.parse(localStorage.getItem("cart")) || [];
+    const cartList = document.getElementById("cartList");
+    const cartCount = document.getElementById("cartCount");
+
+    function updateCartDisplay() {
+      if (!cart.length) {
+        cartList.innerHTML = "<p id='cartEmpty'>Your cart is empty.</p>";
+        cartCount.textContent = 0;
+        return;
+      }
+      cartCount.textContent = cart.reduce((sum, i) => sum + i.quantity, 0);
+      cartList.innerHTML = "";
+      cart.forEach((item, index) => {
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+          <img src="https://via.placeholder.com/60" alt="${item.name}">
+          <div>
+            <span>${item.name}</span>
+            <input type="number" min="1" value="${item.quantity}" data-index="${index}">
+            <span>₹${item.price}</span>
+            <button data-index="${index}">Remove</button>
+          </div>
+        `;
+        cartList.appendChild(div);
+      });
+
+      // Quantity change
+      cartList.querySelectorAll("input").forEach(input => {
+        input.addEventListener("change", e => {
+          const idx = e.target.dataset.index;
+          const val = parseInt(e.target.value);
+          if (val > 0) {
+            cart[idx].quantity = val;
+            localStorage.setItem("cart", JSON.stringify(cart));
+            updateCartDisplay();
+          }
+        });
+      });
+
+      // Remove item
+      cartList.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const idx = e.target.dataset.index;
+          cart.splice(idx, 1);
+          localStorage.setItem("cart", JSON.stringify(cart));
+          updateCartDisplay();
+        });
+      });
+    }
+
+    updateCartDisplay();
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("cart");
+      window.location.href = "user-login.html";
+    });
+
+    // Place Order
+   document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Please login first");
+    window.location.href = "user-login.html";
+    return;
+  }
+
+  const payload = JSON.parse(atob(token.split(".")[1]));
+  const cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+  if (cart.length === 0) {
+    alert("Cart is empty!");
+    return;
+  }
+
+  const orderItems = {};
+
+  cart.forEach(item => {
+    orderItems[item.id] = item.quantity;
+  });
+
+  try {
+
+    const response = await fetch(`http://localhost:8080/api/orders/place/${payload.id}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        items: orderItems
+      })
+    });
+
+    const result = await response.json();
+if (response.ok) {
+
+  // save ordered items BEFORE clearing cart
+  localStorage.setItem("orderedItems", JSON.stringify(cart));
+
+  // store order details
+  localStorage.setItem("lastOrder", JSON.stringify(result));
+
+  // clear cart
+  localStorage.removeItem("cart");
+
+  alert("Order placed successfully!");
+
+  window.location.href = "order-success.html";
+
+} else {
+
+      alert("Order failed: " + result);
+
+    }
+
+  } catch (error) {
+
+    console.error(error);
+    alert("Server error while placing order");
+
+  }
+
+});
+
+  </script>
+</body>
+</html>

@@ -37,10 +37,13 @@ public class ItemServiceImpl implements ItemService {
             existingItem.setName(item.getName());
             existingItem.setPrice(item.getPrice());
             existingItem.setDescription(item.getDescription());
+            existingItem.setPhoto(item.getPhoto());
+
             // Add other fields if your Item entity has more
             return itemRepository.save(existingItem);
         } else {
             throw new RuntimeException("Item not found with id: " + id);
         }
     }
+    
 }

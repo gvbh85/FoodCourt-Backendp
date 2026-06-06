@@ -2,25 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>FoodCourt - Register</title>
+  <title>User Register | FoodCourt</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
-    <h2>🍕 FoodCourt Register</h2>
-    <form id="registerForm">
+    <h2>🍕 FoodCourt User Registration</h2>
+    <form id="userRegisterForm">
       <input type="text" id="regUsername" placeholder="Username" required>
+      <input type="email" id="email" placeholder="Email" required>
       <input type="password" id="regPassword" placeholder="Password" required>
-      <!--<select id="regRole" required>
-        <option value="">Select Role</option>
-        <option value="USER">USER</option>
-        <option value="ADMIN">ADMIN</option>
-      </select>-->
       <button type="submit">Register</button>
     </form>
-    <p>Already have an account? <a href="login.html">Login here</a></p>
+    <p>Already have an account? <a href="user-login.html">Login here</a></p>
   </div>
-
   <script src="script.js"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ public class OrderItem {
 
     @ManyToOne
     @JoinColumn(name = "order_id")
-    @JsonBackReference // prevents infinite recursion
+    @JsonBackReference // prevents infinite recursion when serializing
     private Order order;
 
     @ManyToOne
@@ -22,6 +22,8 @@ public class OrderItem {
 
     private int quantity;
     private double price;
+
+    public OrderItem() {}
 
     // Getters and Setters
     public Long getId() { return id; }

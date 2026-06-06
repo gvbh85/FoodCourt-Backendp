@@ -1,6 +1,7 @@
 package com.foodcourt.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.*;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,6 +15,7 @@ public class Item {
     private String name;
     private double price;
     private String description;
+    @Column(columnDefinition = "TEXT")  
     private String photo;
     
 	public Long getId() {
